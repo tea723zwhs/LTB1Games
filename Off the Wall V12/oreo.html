@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Graffiti OREO Challenge</title>
+<meta name="claude:search" content="A graffiti-styled English reading activity. Students drag or tap sentence cards to pair reasons with examples, then sort them into an OREO graphic organizer for and against graffiti.">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Barlow+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';document.fonts.ready.then(()=>window.dispatchEvent(new Event('resize')))">
+<style>
+:root{--wall:#e4e1dc;--ink:#171719;--pink:#e8336f;--blue:#009fe3;--yellow:#ffd60a;--green:#1f9d55}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--wall:#2b2a2e;--ink:#f4f2ee;color-scheme:dark}}
+:root[data-theme=dark]{--wall:#2b2a2e;--ink:#f4f2ee}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+:root{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{background:var(--wall) radial-gradient(circle at 8% 90%,#e8336f44,transparent 25%) ;color:var(--ink);font-family:"Barlow Semi Condensed",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;gap:.4em;padding:.5em;font-size:16px}
+header{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+h1{font:1.35em "Permanent Marker",cursive;margin-right:auto}
+h1 span{color:var(--pink)}
+button{font:700 .85em inherit;font-family:inherit;border:2px solid #171719;border-radius:4px;padding:.35em .7em;background:#fff;color:#171719;box-shadow:2px 2px 0 #171719;cursor:pointer}
+button.go{background:var(--yellow)}
+#msg{font-size:.85em;font-weight:700;min-height:1.3em}
+#board{flex:1;min-height:0;display:grid;gap:.35em}
+.head{color:#fff;font:1.05em "Permanent Marker",cursive;text-align:center;align-self:stretch;padding:.2em;border-radius:4px;background:var(--blue)}
+.head.p{background:var(--pink)}
+.tag{font:2em "Permanent Marker",cursive;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1}
+.tag small{font:700 .32em "Barlow Semi Condensed",sans-serif}
+.card{min-height:0;min-width:0;overflow:hidden;background:#fff;color:#171719;border:2px solid #171719;border-radius:3px 9px 3px 9px;box-shadow:2px 2px 0 #171719;padding:.25em .45em;line-height:1.22;cursor:grab;position:relative}
+.card.fixed{background:#ffe9f1;cursor:default}
+.card.sel{background:var(--yellow)}
+.card.over{outline:4px dashed var(--pink)}
+.card.ok{border-color:var(--green);background:#dcf5e4;cursor:default}
+.card.bad{border-color:#d62828;background:#ffe3e3}
+.ex{display:block;font-size:.9em;margin-top:.15em}
+.more{display:none}
+.restate{font-weight:700;text-align:center;align-self:center;opacity:.55;font-size:.9em}
+.restate.on{opacity:1;background:var(--yellow);color:#171719;padding:.2em}
+#ghost{position:fixed;pointer-events:none;opacity:.85;z-index:9;display:none}
+#turn{display:none;position:fixed;inset:0;background:var(--pink);color:#fff;z-index:20;align-items:center;justify-content:center;font-size:1.5rem;text-align:center}
+@media(orientation:portrait){#turn{display:flex}}
+@media(max-height:500px){
+ h1{font-size:1em}#app{gap:.2em;padding:.25em}#board{gap:.2em}
+ .stage2 .ex{display:none}.stage2 .open .ex{display:block}.stage2 .open b{display:none}
+ .stage2 .card{padding-right:2.1em}.stage2 .more{display:block;position:absolute;right:2px;bottom:2px;font-size:.7em;padding:0 .4em}
+}
+body{background:var(--wall) radial-gradient(circle at 6% 88%,#e8336f55,transparent 22%),radial-gradient(circle at 96% 12%,#009fe355,transparent 22%),radial-gradient(circle at 60% 100%,#ffd60a55,transparent 25%);font-weight:500}
+button{font-family:"Permanent Marker",cursive;font-weight:400}
+.tag{font-size:1.9em;gap:.1em}
+.tag i{font-style:normal;background:var(--c);color:#fff;width:1.35em;height:1.35em;display:flex;align-items:center;justify-content:center;border-radius:48% 52% 45% 55%;border:2px solid #171719;box-shadow:3px 3px 0 #171719;transform:rotate(-7deg);text-shadow:2px 2px 0 #171719}
+.tag small{font:.4em/1.25 "Permanent Marker",cursive;background:#171719;color:#fff;padding:.1em .45em;transform:rotate(-3deg);text-align:center}
+.head{align-self:center;box-shadow:3px 3px 0 #171719;border:2px solid #171719;font-size:1.2em}
+.restate{font-family:"Permanent Marker",cursive;font-weight:400}
+.card.empty{background:transparent;border:2px dashed var(--ink);box-shadow:none;cursor:pointer}
+.shake{animation:sh .4s 2}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.card{display:flex;flex-direction:column;justify-content:flex-start;font-size:var(--cf,18px);line-height:1.15;padding:.15em .35em}
+.card.mid{justify-content:center}
+.card>*{flex:none}
+.restate{font-size:1.15em}
+.stage2 .more{font-size:max(12px,.6em)}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Graffiti: <span>for</span> or against?</h1>
+  <button id="check" class="go">Check</button>
+ </header>
+ <div id="msg" aria-live="polite"></div>
+ <main id="board"></main>
+</div>
+<div id="ghost" class="card"></div>
+<div id="turn">Turn your device sideways</div>
+<script>
+const P=[
+["Graffiti takes a lot of time and hard work.","Artists start with sketches and outlines, and later perfect them with vivid pictures and various details."],
+["Graffiti is about expressing one’s feelings and being creative.","Many of Banksy’s works contrast the horror of war with the innocence of children, calling for positive change."],
+["Graffiti is nothing but visual pollution.","Most of it is like scribbling someone’s name, and these ugly paintings make cities look messy."],
+["Most graffiti is done without permission, and removing it is costly.","Los Angeles spends millions of dollars every year cleaning it up."],
+["Graffiti harms communities.","Many people associate it with criminal activity and feel unsafe in areas with graffiti."]];
+const side=k=>k<2?0:1;
+let stage,items,locked,marks,sel=null,drag=null;
+const $=id=>document.getElementById(id),board=$('board'),ghost=$('ghost');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const size=()=>1;
+let timer,order,busy;
+const want=g=>g<3?0:1;
+function groupOK(g,a){return stage==1?a[g].k==order[g]:!a[g]||side(a[g].k)==want(g)}
+const score=()=>items.filter((x,g)=>x&&groupOK(g,items)).length;
+function deal(){
+ const base=P.map((_,k)=>({k}));if(stage==2)base.push(null);
+ do items=shuffle(base);while(score()>(stage==1?1:3));
+ sel=null;drag=null;busy=false;marks={};$('msg').textContent='';board.classList.remove('shake');render();
+}
+function start(n){
+ clearTimeout(timer);stage=n;locked=new Set;
+ do order=shuffle([0,1,2,3,4]);while(order.every((k,g)=>k==g));
+ $('check').hidden=false;deal();
+}
+function el(cls,html,r,c,span){const d=document.createElement('div');d.className=cls;d.innerHTML=html;d.style.gridRow=r;d.style.gridColumn=span?c+' / span '+span:c;board.append(d);return d}
+function card(i,r,c){
+ const it=items[i];let d;
+ if(!it)d=el('card empty','',r,c);
+ else{const p=P[it.k];d=el('card',stage==1?p[1]:`<b>${p[0]}</b><span class="ex">${p[1]}</span><button class="more">+</button>`,r,c)}
+ d.dataset.i=i;if(marks[i])d.classList.add(marks[i]);if(sel===i)d.classList.add('sel');
+}
+const tag=(l,col,label,r)=>el('tag',`<i style="--c:${col}">${l}</i>`+(label?`<small>${label}</small>`:''),r,1);
+function render(){
+ const shaking=board.classList.contains('shake');board.innerHTML='';board.className='stage'+stage+(shaking?' shake':'');
+ if(stage==1){
+  board.style.gridTemplateColumns='2.6em 1fr 1.6fr';board.style.gridTemplateRows='auto repeat(5,minmax(0,1fr))';
+  el('head p','Reason',1,2);el('head','Example',1,3);
+  for(let g=0;g<5;g++){el('tag',g+1,g+2,1);el('card fixed',P[order[g]][0],g+2,2);card(g,g+2,3)}
+ }else{
+  board.style.gridTemplateColumns='4.8em repeat(2,minmax(0,1fr))';
+  board.style.gridTemplateRows='auto repeat(3,minmax(0,1fr)) auto';
+  tag('O','#e8336f','Opinion',1);
+  el('head p','Graffiti is art.',1,2);el('head','Graffiti makes a mess.',1,3);
+  const re=tag('R','#009fe3','Reasons','2 / span 3');
+  re.insertAdjacentHTML('beforeend','<i style="--c:#1f9d55">E</i><small>Examples</small>');
+  for(let g=0;g<6;g++)card(g,g%3+2,g<3?2:3);
+  const done=locked.size?' on':'';
+  tag('O','#e89a00','Restate',5);
+  el('restate'+done,'Isn’t it art?',5,2);
+  el('restate'+done,'If graffiti causes all these problems, can we really call it art?',5,3);
+ }
+ fit();
+}
+function fit(){
+ $('app').style.fontSize=Math.max(10,Math.min(22,innerHeight/38,innerWidth/55))+'px';
+ const cards=[...board.querySelectorAll('.card')];cards.forEach(c=>c.classList.remove('mid'));
+ let lo=9,hi=64;
+ for(let n=0;n<10;n++){
+  const m=(lo+hi)/2;board.style.setProperty('--cf',m+'px');
+  cards.some(c=>c.scrollHeight>c.clientHeight||c.scrollWidth>c.clientWidth)?hi=m:lo=m;
+ }
+ board.style.setProperty('--cf',lo+'px');cards.forEach(c=>c.classList.add('mid'));
+}
+const isLocked=i=>busy||locked.size>0;
+function swap(a,b){
+ if(a==b||isLocked())return;
+ [items[a],items[b]]=[items[b],items[a]];delete marks[a];delete marks[b];
+}
+$('check').onclick=()=>{
+ if(isLocked())return;const n=score(),done=n==5;sel=null;
+ 
+ if(done){locked.add(0);items.forEach((x,i)=>{if(x)marks[i]='ok'});$('check').hidden=true;
+  if(stage==1){timer=setTimeout(()=>start(2),1500)}
+  else {timer=setTimeout(()=>{if(parent!==window)parent.postMessage('otw:oreo:complete','*')},2000)}
+  render();
+ }else{busy=true;render();board.classList.add('shake');timer=setTimeout(deal,1600)}
+};
+board.onpointerdown=e=>{
+ const c=e.target.closest('.card[data-i]');if(!c)return;
+ if(e.target.className=='more'){c.classList.toggle('open');fit();return}
+ if(isLocked()||(sel===null&&c.classList.contains('empty')))return;
+ drag={c,i:+c.dataset.i,x:e.clientX,y:e.clientY,moved:false};
+};
+addEventListener('pointermove',e=>{
+ if(!drag)return;
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;
+ if(!drag.moved)return;
+ ghost.innerHTML=drag.c.innerHTML;
+ Object.assign(ghost.style,{display:'block',width:drag.c.offsetWidth+'px',left:e.clientX-drag.c.offsetWidth/2+'px',top:e.clientY-20+'px',fontSize:getComputedStyle(drag.c).fontSize});
+});
+addEventListener('pointerup',e=>{
+ if(!drag)return;ghost.style.display='none';
+ if(drag.moved){
+  const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('#board .card[data-i]');
+  if(t){swap(drag.i,+t.dataset.i);sel=null}
+ }else if(sel===null)sel=drag.i;
+ else{swap(sel,drag.i);sel=null}
+ drag=null;render();
+});
+addEventListener('pointercancel',()=>{drag=null;ghost.style.display='none'});
+addEventListener('resize',fit);
+start(1);
+document.fonts.ready.then(fit);
+document.fonts.addEventListener('loadingdone',fit);
+</script>
+</body>
+</html>
